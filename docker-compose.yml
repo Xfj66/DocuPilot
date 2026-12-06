@@ -1,0 +1,41 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    container_name: docupilot-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    container_name: docupilot-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  docupilot-api:
+    build: .
+    container_name: docupilot-api
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=prod
+      - REDIS_URL=redis://redis:6379/0
+      - QDRANT_URL=http://qdrant:6333
+      - LLM_API_KEY=${LLM_API_KEY:-}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.deepseek.com/v1}
+      - LLM_MODEL=${LLM_MODEL:-deepseek-chat}
+    depends_on:
+      - redis
+      - qdrant
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  qdrant_data:
